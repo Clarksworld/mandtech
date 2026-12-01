@@ -4,7 +4,7 @@ import {
   HelpCircle,
   Menu, X,
   HeadphonesIcon, Phone,
-  ShoppingCart, ArrowRight
+  ShoppingCart, ArrowRight, CheckCircle2
 } from 'lucide-react';
 import { MandtechLogo } from './components/Logo';
 import { BrandLogo } from './components/BrandLogo';
@@ -949,7 +949,7 @@ export default function App() {
       {cartToast && (
         <div className="cart-toast-notification">
           <div className="cart-toast-content">
-            <span className="material-symbols-outlined cart-toast-check">check_circle</span>
+            <CheckCircle2 size={22} className="cart-toast-check" />
             <div className="cart-toast-text">
               <strong>Added to Yard Cart!</strong>
               <span>{cartToast}</span>

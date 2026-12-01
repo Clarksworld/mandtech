@@ -5,6 +5,7 @@ import {
   AlertCircle, ShoppingCart,
   LogIn, UserCheck, RefreshCw, X,
   ClipboardList, ChevronDown, ChevronUp,
+  Cog, Wrench, Package,
 } from 'lucide-react';
 import { useInquiry } from '../context/InquiryContext';
 import { useAuth } from '../context/AuthContext';
@@ -323,9 +324,11 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                       {inquiryItems.map((item) => (
                         <div key={item.id} className="yard-cart-item-card">
                           <div className="item-icon-box">
-                            <span className="material-symbols-outlined">
-                              {item.type === 'equipment' ? 'precision_manufacturing' : 'build'}
-                            </span>
+                            {item.type === 'equipment' ? (
+                              <Cog size={22} />
+                            ) : (
+                              <Wrench size={20} />
+                            )}
                           </div>
                           <div className="item-content">
                             <div className="item-title-row">
@@ -335,7 +338,9 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                             <div className="item-specs-row">
                               {item.sku && <span>SKU: {item.sku}</span>}
                               {item.brand && <span>Brand: {item.brand}</span>}
-                              {item.specSummary && <span>• {item.specSummary}</span>}
+                              {item.specSummary && (
+                                <span>• {item.specSummary.replace(/^\s*•\s*/, '')}</span>
+                              )}
                             </div>
                           </div>
                           <div className="item-qty-remove-row">
@@ -614,7 +619,7 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                   <div className="tracked-items-grid">
                     {trackedOrder.items.map((it, i) => (
                       <div key={i} className="tracked-item-pill">
-                        <span className="material-symbols-outlined item-pill-icon">inventory_2</span>
+                        <Package size={18} className="item-pill-icon" />
                         <div className="item-pill-info">
                           <strong>{it.title}</strong>
                           <span>{it.category} {it.sku ? `• SKU: ${it.sku}` : ''}</span>
@@ -727,7 +732,7 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                             <div className="tracked-items-grid">
                               {order.items.map((it, i) => (
                                 <div key={i} className="tracked-item-pill">
-                                  <span className="material-symbols-outlined item-pill-icon">inventory_2</span>
+                                  <Package size={18} className="item-pill-icon" />
                                   <div className="item-pill-info">
                                     <strong>{it.title}</strong>
                                     <span>
