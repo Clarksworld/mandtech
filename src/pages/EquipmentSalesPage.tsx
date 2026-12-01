@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import {
-  ArrowRight, Sparkles, HelpCircle, ShoppingCart
+  ArrowRight, Sparkles, ShoppingCart
 } from 'lucide-react';
-import CompressorQuoteModal, { type CompressorType, type CompressorBrand } from '../components/CompressorQuoteModal';
-import { BrandLogo } from '../components/BrandLogo';
+import CompressorQuoteModal, { type CompressorType } from '../components/CompressorQuoteModal';
 import { useInquiry } from '../context/InquiryContext';
 import './EquipmentSalesPage.css';
 
@@ -22,20 +21,18 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState<CompressorType | null>(initialType || null);
-  const [modalBrand, setModalBrand] = useState<CompressorBrand | null>(null);
   const { addToInquiry, isInInquiry } = useInquiry();
+
   // Sync initialType from props if passed
   useEffect(() => {
     if (initialType) {
       setModalType(initialType);
-      setModalBrand(null);
       setModalOpen(true);
     }
   }, [initialType]);
 
-  const handleOpenModal = (type?: CompressorType, brand?: CompressorBrand) => {
+  const handleOpenModal = (type?: CompressorType) => {
     setModalType(type || null);
-    setModalBrand(brand || null);
     setModalOpen(true);
   };
 
@@ -47,7 +44,6 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         initialType={modalType}
-        initialBrand={modalBrand}
         onNavigateToCart={() => {
           setModalOpen(false);
           if (onNavigateToCart) onNavigateToCart();
@@ -81,7 +77,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
         </div>
       </section>
 
-      {/* Section 1: Two Clean Compact Configuration Cards */}
+      {/* Configuration Cards */}
       <section className="container compact-section">
         <div className="compact-section-header">
           <h2 className="compact-section-title">Select Compressor Configuration</h2>
@@ -107,7 +103,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
               <div className="clean-card-actions-row">
                 <div className="clean-card-action" onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}>
                   <span>Configure Electric Quote</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={16} />
                 </div>
                 <button
                   className={`equip-cart-btn${isInInquiry('equip-electric') ? ' in-cart' : ''}`}
@@ -122,7 +118,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
                     });
                   }}
                 >
-                  <ShoppingCart size={14} />
+                  <ShoppingCart size={15} />
                   <span>{isInInquiry('equip-electric') ? 'In Cart' : 'Add to Cart'}</span>
                 </button>
               </div>
@@ -147,7 +143,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
               <div className="clean-card-actions-row">
                 <div className="clean-card-action diesel" onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}>
                   <span>Configure Diesel Quote</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={16} />
                 </div>
                 <button
                   className={`equip-cart-btn${isInInquiry('equip-diesel') ? ' in-cart' : ''}`}
@@ -162,7 +158,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
                     });
                   }}
                 >
-                  <ShoppingCart size={14} />
+                  <ShoppingCart size={15} />
                   <span>{isInInquiry('equip-diesel') ? 'In Cart' : 'Add to Cart'}</span>
                 </button>
               </div>
@@ -170,84 +166,6 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
           </div>
         </div>
       </section>
-
-      {/* Section 2: Clean Compact Brand Cards */}
-      <section className="container compact-section" style={{ marginTop: '40px' }}>
-        <div className="compact-section-header">
-          <h2 className="compact-section-title">OEM Manufacturer Partners</h2>
-          <p className="compact-section-subtitle">Choose a manufacturer to open the formal quotation modal</p>
-        </div>
-
-        <div className="clean-brands-grid">
-          {[
-            { brand: 'ATLAS COPCO' as CompressorBrand, sub: 'GA / VSD+ Energy Recovery' },
-            { brand: 'SULLAIR' as CompressorBrand, sub: 'Bulletproof Rotary Screw' },
-            { brand: 'INGERSOLL RAND' as CompressorBrand, sub: 'Nirvana Series High CFM' },
-            { brand: 'DENAIR' as CompressorBrand, sub: 'Dual-Stage German Tech' },
-          ].map(({ brand, sub }) => (
-            <div
-              key={brand}
-              className="clean-brand-card"
-              role="button"
-              tabIndex={0}
-            >
-              <div className="clean-brand-top" onClick={() => handleOpenModal(undefined, brand)}>
-                <div className="clean-brand-icon">
-                  <BrandLogo brand={brand} size="sm" />
-                </div>
-              </div>
-              <h4 className="clean-brand-name" onClick={() => handleOpenModal(undefined, brand)}>{brand}</h4>
-              <span className="clean-brand-sub" onClick={() => handleOpenModal(undefined, brand)}>{sub}</span>
-              <div className="clean-brand-actions">
-                <div className="clean-brand-cta" onClick={() => handleOpenModal(undefined, brand)}>
-                  <span>Get Quote</span>
-                  <ArrowRight size={13} />
-                </div>
-                <button
-                  className={`equip-brand-cart-btn${isInInquiry(`equip-brand-${brand}`) ? ' in-cart' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    addToInquiry({
-                      id: `equip-brand-${brand}`,
-                      title: `${brand} Air Compressor`,
-                      category: 'Equipment Sales',
-                      type: 'equipment',
-                      brand,
-                      specSummary: sub,
-                    });
-                  }}
-                  title="Add to Cart"
-                >
-                  <ShoppingCart size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
-
-          {/* Others */}
-          <div
-            className="clean-brand-card"
-            role="button"
-            tabIndex={0}
-            onClick={() => handleOpenModal(undefined, 'OTHERS')}
-          >
-            <div className="clean-brand-top">
-              <div className="clean-brand-icon">
-                <HelpCircle size={22} color="#64748b" />
-              </div>
-            </div>
-            <h4 className="clean-brand-name">OTHERS</h4>
-            <span className="clean-brand-sub">Specify OEM Manufacturer</span>
-            <div className="clean-brand-cta">
-              <span>Specify &amp; Quote</span>
-              <ArrowRight size={13} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-
     </div>
   );
 }
