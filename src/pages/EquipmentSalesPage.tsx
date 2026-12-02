@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import {
-  ArrowRight, Sparkles, ShoppingCart
+  ArrowRight, Sparkles
 } from 'lucide-react';
 import CompressorQuoteModal, { type CompressorType } from '../components/CompressorQuoteModal';
-import { useInquiry } from '../context/InquiryContext';
 import './EquipmentSalesPage.css';
 
 // Assets
@@ -21,7 +20,6 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState<CompressorType | null>(initialType || null);
-  const { addToInquiry, isInInquiry } = useInquiry();
 
   // Sync initialType from props if passed
   useEffect(() => {
@@ -39,7 +37,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
   return (
     <div className="equip-sales-page">
 
-      {/* Embedded Compressor Quote Modal */}
+      {/* Embedded Compressor Quote Modal (Type -> Brand(s) -> Condition -> Add to Cart / Request Quote) */}
       <CompressorQuoteModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -81,7 +79,7 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
       <section className="container compact-section">
         <div className="compact-section-header">
           <h2 className="compact-section-title">Select Compressor Configuration</h2>
-          <p className="compact-section-subtitle">Click either configuration to configure and request your formal quotation</p>
+          <p className="compact-section-subtitle">Click either configuration to select your OEM brand, condition, and add to cart or request a quote</p>
         </div>
 
         <div className="clean-type-grid">
@@ -90,37 +88,23 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
             className="clean-type-card electric-card"
             role="button"
             tabIndex={0}
+            onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleOpenModal('ELECTRIC AIR COMPRESSOR'); }}
           >
-            <div className="clean-card-img-box" onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}>
+            <div className="clean-card-img-box">
               <img src={electricImg} alt="Electric Air Compressor" className="clean-card-img" />
             </div>
             <div className="clean-card-body">
-              <span className="clean-card-tag electric" onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}>STATIONARY INDUSTRIAL FLEET</span>
-              <h3 className="clean-card-title" onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}>ELECTRIC AIR COMPRESSOR</h3>
-              <p className="clean-card-desc" onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}>
+              <span className="clean-card-tag electric">STATIONARY INDUSTRIAL FLEET</span>
+              <h3 className="clean-card-title">ELECTRIC AIR COMPRESSOR</h3>
+              <p className="clean-card-desc">
                 High-efficiency 400V 3-Phase rotary screw systems with variable speed drive (VSD).
               </p>
               <div className="clean-card-actions-row">
-                <div className="clean-card-action" onClick={() => handleOpenModal('ELECTRIC AIR COMPRESSOR')}>
-                  <span>Configure Electric Quote</span>
+                <div className="clean-card-action">
+                  <span>Configure Electric Quote &amp; Cart</span>
                   <ArrowRight size={16} />
                 </div>
-                <button
-                  className={`equip-cart-btn${isInInquiry('equip-electric') ? ' in-cart' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    addToInquiry({
-                      id: 'equip-electric',
-                      title: 'Electric Air Compressor',
-                      category: 'Equipment Sales',
-                      type: 'equipment',
-                      specSummary: '400V 3-Phase Rotary Screw, VSD',
-                    });
-                  }}
-                >
-                  <ShoppingCart size={15} />
-                  <span>{isInInquiry('equip-electric') ? 'In Cart' : 'Add to Cart'}</span>
-                </button>
               </div>
             </div>
           </div>
@@ -130,37 +114,23 @@ export default function EquipmentSalesPage({ initialType, onNavigateToCart }: Eq
             className="clean-type-card diesel-card"
             role="button"
             tabIndex={0}
+            onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleOpenModal('DIESEL AIR COMPRESSOR'); }}
           >
-            <div className="clean-card-img-box" onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}>
+            <div className="clean-card-img-box">
               <img src={dieselImg} alt="Diesel Air Compressor" className="clean-card-img" />
             </div>
             <div className="clean-card-body">
-              <span className="clean-card-tag diesel" onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}>PORTABLE FIELD FLEET</span>
-              <h3 className="clean-card-title" onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}>DIESEL AIR COMPRESSOR</h3>
-              <p className="clean-card-desc" onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}>
+              <span className="clean-card-tag diesel">PORTABLE FIELD FLEET</span>
+              <h3 className="clean-card-title">DIESEL AIR COMPRESSOR</h3>
+              <p className="clean-card-desc">
                 Heavy-duty portable units with CAT, Cummins, or Deutz diesel engines for remote jobsites.
               </p>
               <div className="clean-card-actions-row">
-                <div className="clean-card-action diesel" onClick={() => handleOpenModal('DIESEL AIR COMPRESSOR')}>
-                  <span>Configure Diesel Quote</span>
+                <div className="clean-card-action diesel">
+                  <span>Configure Diesel Quote &amp; Cart</span>
                   <ArrowRight size={16} />
                 </div>
-                <button
-                  className={`equip-cart-btn${isInInquiry('equip-diesel') ? ' in-cart' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    addToInquiry({
-                      id: 'equip-diesel',
-                      title: 'Diesel Air Compressor',
-                      category: 'Equipment Sales',
-                      type: 'equipment',
-                      specSummary: 'Portable, CAT/Cummins/Deutz Engine',
-                    });
-                  }}
-                >
-                  <ShoppingCart size={15} />
-                  <span>{isInInquiry('equip-diesel') ? 'In Cart' : 'Add to Cart'}</span>
-                </button>
               </div>
             </div>
           </div>
