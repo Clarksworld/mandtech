@@ -6,7 +6,7 @@ import {
   Wrench, Filter, Droplet, Wind, GitCommit,
   Thermometer, Radio, Activity,
   Sliders, Fuel, Disc, Layers,
-  Check, ShoppingCart
+  Check, ShoppingCart, Plus
 } from 'lucide-react';
 import { submitSparePartsRequest } from '../services/api';
 import { BrandLogo } from './BrandLogo';
@@ -89,6 +89,7 @@ export default function SparePartsQuoteModal({
   const [selectedBrand, setSelectedBrand] = useState<SparePartsBrand | null>(initialBrand || null);
   const [selectedParts, setSelectedParts] = useState<string[]>(initialPart ? [initialPart] : []);
   const [customBrand, setCustomBrand] = useState('');
+  const [customComponentInput, setCustomComponentInput] = useState('');
 
   // Cart integration
   const { addToInquiry, inquiryItems } = useInquiry();
@@ -128,6 +129,7 @@ export default function SparePartsQuoteModal({
         setStep(1);
       }
       setCustomBrand('');
+      setCustomComponentInput('');
       setSubmitError(null);
       setSuccessData(null);
       setIsCartSuccessView(false);
@@ -165,13 +167,36 @@ export default function SparePartsQuoteModal({
 
   const handleClearParts = () => {
     setSelectedParts([]);
+    setCustomComponentInput('');
+  };
+
+  const handleAddCustomComponent = () => {
+    const trimmed = customComponentInput.trim();
+    if (!trimmed) return;
+    setSelectedParts((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+    setCustomComponentInput('');
+    setSubmitError(null);
   };
 
   const handleContinueFromParts = () => {
-    if (selectedParts.length === 0) {
-      setSubmitError('Please select at least one component to proceed.');
+    if (selectedBrand === 'OTHERS' && !customBrand.trim()) {
+      setSubmitError('Please enter your compressor brand name above.');
       return;
     }
+
+    const pendingCustom = customComponentInput.trim();
+    let finalParts = [...selectedParts];
+    if (pendingCustom && !finalParts.includes(pendingCustom)) {
+      finalParts.push(pendingCustom);
+      setSelectedParts(finalParts);
+      setCustomComponentInput('');
+    }
+
+    if (finalParts.length === 0) {
+      setSubmitError('Please select at least one component or enter a custom component name.');
+      return;
+    }
+
     setSubmitError(null);
     setStep(3);
   };
@@ -235,6 +260,11 @@ export default function SparePartsQuoteModal({
       setSubmitError('Please select both a brand and at least one spare part component.');
       return;
     }
+    if (selectedBrand === 'OTHERS' && !customBrand.trim()) {
+      setSubmitError('Please enter your compressor brand name.');
+      setStep(2);
+      return;
+    }
     if (!companyName.trim()) {
       setSubmitError('Please enter your company name.');
       return;
@@ -291,6 +321,7 @@ export default function SparePartsQuoteModal({
     setSelectedBrand(null);
     setSelectedParts([]);
     setCustomBrand('');
+    setCustomComponentInput('');
     setCompanyName('');
     setAddress('');
     setEmail('');
@@ -489,101 +520,200 @@ export default function SparePartsQuoteModal({
             </div>
           )}
 
-          {/* STEP 2: The 14 Parts Selection (Multi-select) */}
-          {step === 2 && (
-            <div className="sp-step-panel">
-              <div className="sp-brand-lock-bar">
-                <span>Selected Brand: <strong>{effectiveBrandName}</strong></span>
-                <button
-                  type="button"
-                  className="sp-btn-link-action"
-                  onClick={() => setStep(1)}
-                >
-                  Change Brand
-                </button>
-              </div>
+          {/* STEP 2: Brand Input (when OTHERS) + Custom & Existing Parts Selection */}
+          {step === 2 && (() => {
+            const catalogNames = new Set(SPARE_PARTS_LIST.map((p) => p.name));
+            const customAddedParts = selectedParts.filter((p) => !catalogNames.has(p));
+            const pendingCustom = customComponentInput.trim();
+            const effectivePartsCount =
+              selectedParts.length + (pendingCustom && !selectedParts.includes(pendingCustom) ? 1 : 0);
 
-              {/* Multi-Select Toolbar */}
-              <div className="sp-multiselect-toolbar">
-                <div className="sp-parts-count-pill">
-                  <span className="sp-count-num">{selectedParts.length}</span>
-                  <span>of {SPARE_PARTS_LIST.length} components selected</span>
-                </div>
-                <div className="sp-toolbar-actions">
-                  <button
-                    type="button"
-                    className="sp-toolbar-btn-link"
-                    onClick={handleSelectAllParts}
-                  >
-                    Select All
-                  </button>
-                  {selectedParts.length > 0 && (
-                    <>
-                      <span className="sp-toolbar-sep">•</span>
+            return (
+              <div className="sp-step-panel">
+                {selectedBrand === 'OTHERS' ? (
+                  <div className="sp-custom-others-panel">
+                    <div className="sp-custom-others-header">
+                      <span className="sp-custom-others-badge">OTHER MANUFACTURER &amp; CUSTOM PARTS</span>
                       <button
                         type="button"
-                        className="sp-toolbar-btn-link sp-toolbar-clear"
-                        onClick={handleClearParts}
+                        className="sp-btn-link-action"
+                        onClick={() => setStep(1)}
                       >
-                        Clear
+                        Change Brand
                       </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <p className="sp-step-prompt">
-                Select one or multiple genuine replacement components from the certified 14-component catalog:
-              </p>
-
-              {submitError && (
-                <div className="sp-alert-error">
-                  <AlertCircle size={18} />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              <div className="sp-parts-select-grid">
-                {SPARE_PARTS_LIST.map((part) => {
-                  const isSelected = selectedParts.includes(part.name);
-                  return (
-                    <div
-                      key={part.name}
-                      className={`sp-part-choice-item ${isSelected ? 'sp-part-choice-item--selected' : ''}`}
-                      onClick={() => handleTogglePart(part.name)}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      <div className={`sp-part-checkbox ${isSelected ? 'checked' : ''}`}>
-                        {isSelected && <Check size={13} strokeWidth={3} />}
-                      </div>
-                      <div className="sp-pci-icon">{part.icon}</div>
-                      <span className="sp-pci-name">{part.name}</span>
                     </div>
-                  );
-                })}
-              </div>
 
-              <div className="sp-modal-nav-bar">
-                <button type="button" className="sp-modal-back-btn" onClick={handleBack}>
-                  <ArrowLeft size={16} />
-                  <span>Back to Brands</span>
-                </button>
+                    <div className="sp-custom-others-fields">
+                      <div className="sp-input-box">
+                        <label className="sp-input-label" htmlFor="spCustomBrandStep2">
+                          <span>Compressor Brand Name <span style={{ color: '#dc2626' }}>*</span></span>
+                        </label>
+                        <input
+                          id="spCustomBrandStep2"
+                          type="text"
+                          className="sp-text-field"
+                          placeholder="e.g. Kaeser, CompAir, Gardner Denver, ELGi..."
+                          value={customBrand}
+                          onChange={(e) => {
+                            setCustomBrand(e.target.value);
+                            if (submitError) setSubmitError(null);
+                          }}
+                          autoFocus={!customBrand.trim()}
+                        />
+                      </div>
 
-                <button
-                  type="button"
-                  className="sp-modal-confirm-btn"
-                  disabled={selectedParts.length === 0}
-                  onClick={handleContinueFromParts}
-                >
-                  <span>
-                    Continue with {selectedParts.length > 0 ? `${selectedParts.length} Selected Component${selectedParts.length > 1 ? 's' : ''}` : 'Components'}
-                  </span>
-                  <ArrowRight size={16} />
-                </button>
+                      <div className="sp-input-box">
+                        <label className="sp-input-label" htmlFor="spCustomComponentInput">
+                          <span>Custom Component / Part Name (Optional — or select from catalog below)</span>
+                        </label>
+                        <div className="sp-custom-comp-row">
+                          <input
+                            id="spCustomComponentInput"
+                            type="text"
+                            className="sp-text-field"
+                            placeholder="e.g. Intake Regulator Kit, Shaft Seal, Temperature Switch..."
+                            value={customComponentInput}
+                            onChange={(e) => {
+                              setCustomComponentInput(e.target.value);
+                              if (submitError) setSubmitError(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleAddCustomComponent();
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="sp-custom-comp-add-btn"
+                            onClick={handleAddCustomComponent}
+                            disabled={!customComponentInput.trim()}
+                          >
+                            <Plus size={15} />
+                            <span>Add</span>
+                          </button>
+                        </div>
+
+                        {customAddedParts.length > 0 && (
+                          <div className="sp-custom-chips-wrap">
+                            {customAddedParts.map((partName) => (
+                              <span key={partName} className="sp-custom-part-chip">
+                                <span>{partName}</span>
+                                <button
+                                  type="button"
+                                  className="sp-custom-chip-remove"
+                                  onClick={() => handleTogglePart(partName)}
+                                  aria-label={`Remove ${partName}`}
+                                >
+                                  <X size={12} />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="sp-brand-lock-bar">
+                    <span>Selected Brand: <strong>{effectiveBrandName}</strong></span>
+                    <button
+                      type="button"
+                      className="sp-btn-link-action"
+                      onClick={() => setStep(1)}
+                    >
+                      Change Brand
+                    </button>
+                  </div>
+                )}
+
+                {/* Multi-Select Toolbar */}
+                <div className="sp-multiselect-toolbar">
+                  <div className="sp-parts-count-pill">
+                    <span className="sp-count-num">{effectivePartsCount}</span>
+                    <span>
+                      component{effectivePartsCount === 1 ? '' : 's'} selected
+                    </span>
+                  </div>
+                  <div className="sp-toolbar-actions">
+                    <button
+                      type="button"
+                      className="sp-toolbar-btn-link"
+                      onClick={handleSelectAllParts}
+                    >
+                      Select All
+                    </button>
+                    {effectivePartsCount > 0 && (
+                      <>
+                        <span className="sp-toolbar-sep">•</span>
+                        <button
+                          type="button"
+                          className="sp-toolbar-btn-link sp-toolbar-clear"
+                          onClick={handleClearParts}
+                        >
+                          Clear
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <p className="sp-step-prompt">
+                  {selectedBrand === 'OTHERS'
+                    ? 'Select from existing components below or enter your custom component above:'
+                    : 'Select one or multiple genuine replacement components from the certified 14-component catalog:'}
+                </p>
+
+                {submitError && (
+                  <div className="sp-alert-error">
+                    <AlertCircle size={18} />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                <div className="sp-parts-select-grid">
+                  {SPARE_PARTS_LIST.map((part) => {
+                    const isSelected = selectedParts.includes(part.name);
+                    return (
+                      <div
+                        key={part.name}
+                        className={`sp-part-choice-item ${isSelected ? 'sp-part-choice-item--selected' : ''}`}
+                        onClick={() => handleTogglePart(part.name)}
+                        role="button"
+                        tabIndex={0}
+                      >
+                        <div className={`sp-part-checkbox ${isSelected ? 'checked' : ''}`}>
+                          {isSelected && <Check size={13} strokeWidth={3} />}
+                        </div>
+                        <div className="sp-pci-icon">{part.icon}</div>
+                        <span className="sp-pci-name">{part.name}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="sp-modal-nav-bar">
+                  <button type="button" className="sp-modal-back-btn" onClick={handleBack}>
+                    <ArrowLeft size={16} />
+                    <span>Back to Brands</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="sp-modal-confirm-btn"
+                    disabled={effectivePartsCount === 0}
+                    onClick={handleContinueFromParts}
+                  >
+                    <span>
+                      Continue with {effectivePartsCount > 0 ? `${effectivePartsCount} Selected Component${effectivePartsCount > 1 ? 's' : ''}` : 'Components'}
+                    </span>
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* STEP 3: Quotation Contact Details & Dual Flow */}
           {step === 3 && (

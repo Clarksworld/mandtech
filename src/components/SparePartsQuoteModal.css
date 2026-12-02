@@ -1118,3 +1118,162 @@
 .sp-btn-solid-action:hover {
   background-color: var(--primary, #449c28);
 }
+
+/* Custom Brand (Step 1 Others) */
+.sp-others-input {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: #f8faf8;
+  border: 1px solid #dce4dc;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-others-input .cq-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--deep-charcoal, #121412);
+}
+
+.sp-others-input .cq-input {
+  width: 100%;
+  background-color: #ffffff;
+  border: 1.5px solid var(--outline-variant, #e2e6e2);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--deep-charcoal, #121412);
+  box-sizing: border-box;
+}
+
+.sp-others-continue-btn {
+  align-self: flex-end;
+  background-color: var(--primary-container, #54b435);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sp-others-continue-btn:hover:not(:disabled) {
+  background-color: var(--primary, #449c28);
+}
+
+.sp-others-continue-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Custom Brand + Component Inputs Panel (Step 2 Others) */
+.sp-custom-others-panel {
+  background-color: #f8faf8;
+  border: 1.5px solid #cfe3ce;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.sp-custom-others-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sp-custom-others-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: var(--primary-dark, #377d20);
+  background-color: #e6f6e4;
+  border: 1px solid #bfe6bc;
+  padding: 3px 9px;
+  border-radius: 4px;
+}
+
+.sp-custom-others-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sp-custom-comp-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sp-custom-comp-row .sp-text-field {
+  flex: 1;
+}
+
+.sp-custom-comp-add-btn {
+  background-color: #0f172a;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-xs, 4px);
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.sp-custom-comp-add-btn:hover:not(:disabled) {
+  background-color: var(--primary-container, #54b435);
+}
+
+.sp-custom-comp-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sp-custom-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.sp-custom-part-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 9999px;
+}
+
+.sp-custom-chip-remove {
+  background: none;
+  border: none;
+  color: #15803d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.sp-custom-chip-remove:hover {
+  background-color: rgba(21, 128, 61, 0.15);
+}
