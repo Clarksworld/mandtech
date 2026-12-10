@@ -95,6 +95,9 @@ export default function SparePartsQuoteModal({
   const { addToInquiry, inquiryItems } = useInquiry();
   const [isCartSuccessView, setIsCartSuccessView] = useState(false);
 
+  // Service scope toggle: Supply Parts Only vs Supply Parts + Mandtech On-Site Servicing
+  const [requiresServicing, setRequiresServicing] = useState(false);
+
   // Form fields
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -111,6 +114,7 @@ export default function SparePartsQuoteModal({
     parts_list: string[];
     company_name: string;
     address?: string;
+    requires_servicing?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -130,6 +134,7 @@ export default function SparePartsQuoteModal({
       }
       setCustomBrand('');
       setCustomComponentInput('');
+      setRequiresServicing(false);
       setSubmitError(null);
       setSuccessData(null);
       setIsCartSuccessView(false);
@@ -229,7 +234,7 @@ export default function SparePartsQuoteModal({
         category: 'Spare Parts',
         type: 'part',
         brand: brandName,
-        specSummary: `OEM Genuine Component • Brand: ${brandName}${notes.trim() ? ` • Note: ${notes.trim()}` : ''}`,
+        specSummary: `OEM Genuine Component • Brand: ${brandName}${requiresServicing ? ' • Includes Mandtech On-Site Servicing' : ''}${notes.trim() ? ` • Note: ${notes.trim()}` : ''}`,
         image: img,
         quantity: 1,
       });
@@ -296,6 +301,7 @@ export default function SparePartsQuoteModal({
         address: address.trim(),
         email: email.trim(),
         phone: phone.trim(),
+        requires_servicing: requiresServicing,
         notes: address.trim()
           ? `Company Address: ${address.trim()}${notes.trim() ? '\n' + notes.trim() : ''}`
           : notes.trim() || undefined,
@@ -308,6 +314,7 @@ export default function SparePartsQuoteModal({
         parts_list: cleanedParts,
         company_name: companyName.trim(),
         address: address.trim(),
+        requires_servicing: requiresServicing,
       });
       setStep(4);
     } catch (err: any) {
@@ -322,6 +329,7 @@ export default function SparePartsQuoteModal({
     setSelectedParts([]);
     setCustomBrand('');
     setCustomComponentInput('');
+    setRequiresServicing(false);
     setCompanyName('');
     setAddress('');
     setEmail('');
@@ -384,6 +392,12 @@ export default function SparePartsQuoteModal({
                   </span>
                 ))}
               </div>
+              {requiresServicing && (
+                <div className="sp-cart-servicing-pill">
+                  <Wrench size={13} />
+                  <span>Includes Mandtech On-Site Servicing</span>
+                </div>
+              )}
               {notes.trim() && (
                 <p className="sp-preview-note">"{notes.trim()}"</p>
               )}
@@ -744,6 +758,47 @@ export default function SparePartsQuoteModal({
                 </div>
               </div>
 
+              {/* Service Option Toggle: Supply Only vs Supply + Mandtech Servicing */}
+              <div className="sp-servicing-toggle-card">
+                <div className="sp-servicing-header">
+                  <div className="sp-servicing-title-row">
+                    <Wrench size={15} />
+                    <span>Need Mandtech to handle servicing &amp; installation?</span>
+                  </div>
+                  <span className="sp-servicing-sub">
+                    Select whether you only need the parts delivered or want Mandtech engineers to perform on-site servicing.
+                  </span>
+                </div>
+                <div className="sp-servicing-options" role="radiogroup" aria-label="Service Option">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={!requiresServicing}
+                    className={`sp-servicing-option ${!requiresServicing ? 'is-selected' : ''}`}
+                    onClick={() => setRequiresServicing(false)}
+                  >
+                    <span className="sp-servicing-radio-dot" />
+                    <div>
+                      <strong>Supply Parts Only</strong>
+                      <span>Direct OEM parts dispatch</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={requiresServicing}
+                    className={`sp-servicing-option ${requiresServicing ? 'is-selected is-servicing' : ''}`}
+                    onClick={() => setRequiresServicing(true)}
+                  >
+                    <span className="sp-servicing-radio-dot" />
+                    <div>
+                      <strong>Parts + Mandtech Servicing</strong>
+                      <span>Includes engineer call-out &amp; installation</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
               {/* Fast Add-to-Cart Action Block */}
               <div className="sp-quick-cart-block">
                 <button
@@ -908,6 +963,19 @@ export default function SparePartsQuoteModal({
                       <span key={idx} className="sp-receipt-chip">{p}</span>
                     ))}
                   </div>
+                </div>
+                <div className="sp-receipt-row">
+                  <span className="sp-receipt-label">Service Scope:</span>
+                  <span className="sp-receipt-val font-bold">
+                    {successData.requires_servicing ? (
+                      <span className="sp-receipt-servicing-badge">
+                        <Wrench size={12} />
+                        Parts + Mandtech Servicing
+                      </span>
+                    ) : (
+                      'Supply Parts Only'
+                    )}
+                  </span>
                 </div>
                 <div className="sp-receipt-row">
                   <span className="sp-receipt-label">Company:</span>

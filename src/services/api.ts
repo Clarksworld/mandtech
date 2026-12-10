@@ -152,6 +152,7 @@ export interface SparePartsRequestPayload {
   email: string;
   phone: string;
   notes?: string;
+  requires_servicing?: boolean;
 }
 
 export interface SparePartsRequestResponse {
@@ -164,6 +165,7 @@ export interface SparePartsRequestResponse {
     email: string;
     phone: string;
     notes?: string;
+    requires_servicing?: boolean;
     status: string;
     created_at: string;
   };
