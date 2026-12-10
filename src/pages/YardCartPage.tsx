@@ -334,6 +334,12 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                             <div className="item-title-row">
                               <h4 className="item-name">{item.title}</h4>
                               <span className="item-category-pill">{item.category}</span>
+                              {item.specSummary?.toLowerCase().includes('mandtech on-site servicing') && (
+                                <span className="item-servicing-pill">
+                                  <Wrench size={11} />
+                                  Includes Mandtech Servicing
+                                </span>
+                              )}
                             </div>
                             <div className="item-specs-row">
                               {item.sku && <span>SKU: {item.sku}</span>}
