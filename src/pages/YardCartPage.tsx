@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  PackageCheck, Truck, MapPin, Search,
+  PackageCheck, Truck, MapPin,
   ArrowRight, CheckCircle2, ShieldCheck,
   AlertCircle, ShoppingCart,
   LogIn, UserCheck, RefreshCw, X,
@@ -9,8 +9,9 @@ import {
 } from 'lucide-react';
 import { useInquiry } from '../context/InquiryContext';
 import { useAuth } from '../context/AuthContext';
-import { createOrder, trackOrder, fetchUserOrders, type OrderRecord } from '../services/api';
+import { createOrder, fetchUserOrders, type OrderRecord } from '../services/api';
 import { MandtechLogo } from '../components/Logo';
+import { UnifiedTrackerWidget } from '../components/UnifiedTrackerWidget';
 import './YardCartPage.css';
 
 interface YardCartPageProps {
@@ -49,9 +50,6 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
 
   // Tracking tab states
   const [trackQuery, setTrackQuery] = useState('');
-  const [trackingLoading, setTrackingLoading] = useState(false);
-  const [trackedOrder, setTrackedOrder] = useState<OrderRecord | null>(null);
-  const [trackError, setTrackError] = useState<string | null>(null);
 
   // Sync user profile if login state updates
   useEffect(() => {
@@ -113,24 +111,6 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
       setCheckoutError(err.message || 'Failed to place yard requisition order.');
     } finally {
       setSubmittingOrder(false);
-    }
-  };
-
-  const handleTrackSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trackQuery.trim()) return;
-
-    setTrackingLoading(true);
-    setTrackError(null);
-    setTrackedOrder(null);
-
-    try {
-      const res = await trackOrder(trackQuery.trim());
-      setTrackedOrder(res.order);
-    } catch (err: any) {
-      setTrackError(err.message || 'Order reference not found.');
-    } finally {
-      setTrackingLoading(false);
     }
   };
 
@@ -228,7 +208,7 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
             onClick={() => setActiveTab('track')}
           >
             <Truck size={18} />
-            <span>Track Live Order / Shipment</span>
+            <span>Track Order &amp; Service</span>
           </button>
 
           {isAuthenticated && (
@@ -271,7 +251,6 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                     onClick={() => {
                       setTrackQuery(orderSuccess.id);
                       setActiveTab('track');
-                      setTrackedOrder(orderSuccess);
                       setOrderSuccess(null);
                     }}
                     className="btn-track-now"
@@ -516,126 +495,10 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
           </div>
         )}
 
-        {/* TAB 2: ORDER TRACKING */}
+        {/* TAB 2: UNIFIED TRACKING (ORD-..., MT-..., RFQ-..., SPR-...) */}
         {activeTab === 'track' && (
           <div className="yard-tracking-view">
-            {/* Search Track Form */}
-            <div className="track-search-card">
-              <div className="track-search-header">
-                <div className="track-search-icon">
-                  <Truck size={24} />
-                </div>
-                <div>
-                  <h3>Track Equipment &amp; Spares Order</h3>
-                  <p>Enter your 6-digit order reference (e.g. ORD-839201) to view staging, dispatch, and delivery timeline.</p>
-                </div>
-              </div>
-
-              <form onSubmit={handleTrackSubmit} className="track-search-form">
-                <div className="track-input-wrap">
-                  <Search size={18} />
-                  <input
-                    type="text"
-                    required
-                    placeholder="Enter Order Reference (e.g. ORD-839201)..."
-                    value={trackQuery}
-                    onChange={(e) => setTrackQuery(e.target.value)}
-                  />
-                </div>
-                <button type="submit" disabled={trackingLoading} className="track-submit-btn">
-                  {trackingLoading ? <RefreshCw size={16} className="animate-spin" /> : 'Track Order'}
-                </button>
-              </form>
-
-              {trackError && (
-                <div className="track-error-alert">
-                  <AlertCircle size={16} />
-                  <span>{trackError}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Tracked Order Details */}
-            {trackedOrder && (
-              <div className="tracked-order-results">
-                {/* Order Overview Header */}
-                <div className="tracked-header-card">
-                  <div className="tracked-main-info">
-                    <span className="tracked-id-badge">{trackedOrder.id}</span>
-                    <h3 className="tracked-client-name">{trackedOrder.company}</h3>
-                    <p className="tracked-contact-sub">
-                      Contact: {trackedOrder.customer_name} • {trackedOrder.phone} • {trackedOrder.email}
-                    </p>
-                  </div>
-
-                  <div className="tracked-status-box">
-                    <span className="status-label">Current Logistics Status:</span>
-                    <span className={`status-pill ${getStatusBadge(trackedOrder.status).color}`}>
-                      {getStatusBadge(trackedOrder.status).label}
-                    </span>
-                    <span className="status-hub-sub">
-                      <MapPin size={12} /> {trackedOrder.fulfillment_hub}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Progress Timeline */}
-                <div className="tracked-timeline-card">
-                  <h4 className="timeline-title">Live Dispatch &amp; Fulfillment Milestones</h4>
-                  <div className="timeline-steps">
-                    {trackedOrder.tracking_history && trackedOrder.tracking_history.length > 0 ? (
-                      trackedOrder.tracking_history.map((step, idx) => (
-                        <div key={idx} className="timeline-step-row active">
-                          <div className="step-marker-col">
-                            <div className="step-dot">
-                              <CheckCircle2 size={16} />
-                            </div>
-                            {idx < trackedOrder.tracking_history.length - 1 && <div className="step-line" />}
-                          </div>
-                          <div className="step-body">
-                            <div className="step-top-line">
-                              <strong className="step-name">{step.label}</strong>
-                              <span className="step-time">
-                                {new Date(step.time).toLocaleString('en-GB', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </span>
-                            </div>
-                            {step.location && (
-                              <div className="step-location">
-                                <MapPin size={12} /> {step.location}
-                              </div>
-                            )}
-                            {step.note && <p className="step-note">{step.note}</p>}
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="no-logs">Initial order confirmation logged.</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Staged Items List */}
-                <div className="tracked-items-card">
-                  <h4 className="items-title">Dispatched Items ({trackedOrder.items.length})</h4>
-                  <div className="tracked-items-grid">
-                    {trackedOrder.items.map((it, i) => (
-                      <div key={i} className="tracked-item-pill">
-                        <Package size={18} className="item-pill-icon" />
-                        <div className="item-pill-info">
-                          <strong>{it.title}</strong>
-                          <span>{it.category} {it.sku ? `• SKU: ${it.sku}` : ''}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            <UnifiedTrackerWidget initialRef={trackQuery || null} />
           </div>
         )}
         {/* TAB 3: MY PAST ORDERS */}
@@ -788,7 +651,6 @@ export const YardCartPage: React.FC<YardCartPageProps> = ({
                             <button
                               onClick={() => {
                                 setTrackQuery(order.id);
-                                setTrackedOrder(order);
                                 setActiveTab('track');
                               }}
                               className="btn-track-now"

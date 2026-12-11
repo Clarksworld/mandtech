@@ -307,8 +307,13 @@ export default function SparePartsQuoteModal({
           : notes.trim() || undefined,
       });
 
+      const rawId = response.data?.id;
+      const formattedRef = rawId
+        ? `SPR-${String(rawId).slice(0, 8).toUpperCase()}`
+        : 'SPR-' + Math.floor(100000 + Math.random() * 900000);
+
       setSuccessData({
-        id: response.data?.id || 'SPR-' + Math.floor(100000 + Math.random() * 900000),
+        id: formattedRef,
         brand: brandToSend,
         part_name: partsNamesToSend,
         parts_list: cleanedParts,

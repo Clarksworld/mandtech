@@ -4,6 +4,7 @@ import { useInquiry } from '../context/InquiryContext';
 import { InputField, CheckboxItem } from '../components/FormFields';
 import { Button } from '../components/Button';
 import { InfoCard } from '../components/Card';
+import { UnifiedTrackerWidget } from '../components/UnifiedTrackerWidget';
 import { submitInquiry } from '../services/api';
 import './ContactPage.css';
 
@@ -80,7 +81,13 @@ export const ContactPage: React.FC = () => {
       if (item.type === 'part' || title.includes('part') || title.includes('filter')) setInterestSpareParts(true);
       if (title.includes('lubricant') || title.includes('oil') || title.includes('fluid')) setInterestLubricants(true);
       if (item.type === 'lease') setInterestRentals(true);
-      if (cat.includes('service') || title.includes('maintenance')) setInterestMaintenance(true);
+      if (
+        cat.includes('service') ||
+        title.includes('maintenance') ||
+        (item.specSummary || '').toLowerCase().includes('mandtech on-site servicing')
+      ) {
+        setInterestMaintenance(true);
+      }
     });
   }, [inquiryItems]);
 
@@ -124,8 +131,16 @@ export const ContactPage: React.FC = () => {
     if (interestTroubleshooting) interests.push('Troubleshooting');
 
     inquiryItems.forEach(item => {
-      interests.push(`${item.title} (${item.category})`);
+      const hasSrv = (item.specSummary || '').toLowerCase().includes('mandtech on-site servicing');
+      interests.push(`${item.title} (${item.category})${hasSrv ? ' [Includes Mandtech Servicing]' : ''}`);
     });
+
+    const hasServicingFlag = Boolean(
+      interestMaintenance ||
+      interestInstallation ||
+      interestTroubleshooting ||
+      inquiryItems.some(item => (item.specSummary || '').toLowerCase().includes('mandtech on-site servicing'))
+    );
 
     setSubmitting(true);
     try {
@@ -139,6 +154,7 @@ export const ContactPage: React.FC = () => {
           ? `Company Address: ${address.trim()}\n\n${message.trim() || (inquiryItems.length > 0 ? `Inquiry for ${inquiryItems.length} selected catalog item(s)` : 'General RFQ inquiry')}`
           : message.trim() || (inquiryItems.length > 0 ? `Inquiry for ${inquiryItems.length} selected catalog item(s)` : 'General RFQ inquiry'),
         equipment_interests: interests,
+        requires_servicing: hasServicingFlag,
         newsletter_opt_in: newsletter,
       });
 
@@ -201,6 +217,13 @@ export const ContactPage: React.FC = () => {
           <p className="contact-subtitle">
             Partner with our field application team to configure equipment sizing, procure genuine spares, or contract heavy industrial fleet leases.
           </p>
+        </div>
+
+        {/* Unified Tracking Lookup Bar (MT-..., ORD-..., RFQ-.../TS-..., SPR-...) */}
+        <div style={{ marginBottom: '36px' }}>
+          <UnifiedTrackerWidget
+            initialRef={submitted ? submittedTicketNo : undefined}
+          />
         </div>
 
         <div className="contact-grid-layout">
@@ -319,6 +342,22 @@ export const ContactPage: React.FC = () => {
                           <span className="attached-item-sub">
                             {item.category} {item.sku ? `• SKU: ${item.sku}` : ''} {item.specSummary ? `• ${item.specSummary}` : ''}
                           </span>
+                          {(item.specSummary || '').toLowerCase().includes('mandtech on-site servicing') && (
+                            <span style={{
+                              display: 'inline-block',
+                              marginTop: '4px',
+                              fontSize: '10.5px',
+                              fontWeight: 700,
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              background: '#fef3c7',
+                              color: '#92400e',
+                              border: '1px solid #fcd34d',
+                              width: 'fit-content'
+                            }}>
+                              Includes Mandtech On-Site Servicing
+                            </span>
+                          )}
                         </div>
                         <button
                           type="button"

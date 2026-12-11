@@ -9,6 +9,7 @@ export interface InquiryPayload {
   message: string;
   equipment_interests?: string[];
   newsletter_opt_in?: boolean;
+  requires_servicing?: boolean;
 }
 
 export interface InquiryResponse {
@@ -18,6 +19,7 @@ export interface InquiryResponse {
     name: string;
     company: string;
     email: string;
+    requires_servicing?: boolean;
     created_at: string;
   };
 }
@@ -409,4 +411,69 @@ export async function fetchUserOrders(email?: string, userId?: string): Promise<
   const res = await fetch(`${API_BASE_URL}/api/orders/user/history?${query.toString()}`);
   if (!res.ok) throw new Error('Failed to fetch orders');
   return res.json();
+}
+
+export interface UnifiedTrackingResult {
+  ref: string;
+  kind: 'service_ticket' | 'order' | 'spare_parts_request' | 'inquiry';
+  company: string;
+  contact_name?: string | null;
+  summary: string;
+  status: string;
+  status_label: string;
+  requires_servicing: boolean;
+  created_at: string;
+  updated_at?: string;
+  quotation?: {
+    invoice_number: string;
+    status: string;
+    doc_type: string;
+    total: number;
+    currency: string;
+    created_at: string;
+  } | null;
+  order?: {
+    id: string;
+    status: string;
+    fulfillment_hub: string;
+    delivery_address: string;
+    items: OrderItem[];
+    tracking_history: TrackingStep[];
+    created_at: string;
+  } | null;
+  service_ticket?: {
+    id: string;
+    status: string;
+    status_label: string;
+    service_type: string;
+    asset_serial_id: string;
+    description: string;
+    urgency: string;
+    assigned_engineer: string | null;
+    eta: string | null;
+    site_address: string | null;
+    quoted_invoice_number?: string | null;
+    logs: Array<{ time: string; text: string; created_at?: string }>;
+    created_at: string;
+    updated_at?: string;
+  } | null;
+  details?: {
+    brand?: string;
+    part_name?: string;
+    equipment_interests?: string[];
+    hub?: string;
+  };
+}
+
+export async function trackUnifiedReference(ref: string): Promise<UnifiedTrackingResult> {
+  const cleaned = ref.trim();
+  const res = await fetch(`${API_BASE_URL}/api/track?ref=${encodeURIComponent(cleaned)}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(
+      err.error || `Reference "${cleaned}" not found. Enter an MT-..., ORD-..., RFQ-.../TS-..., or SPR-... code.`
+    );
+  }
+  const json = await res.json();
+  return json.data;
 }
