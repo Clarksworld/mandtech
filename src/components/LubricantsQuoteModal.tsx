@@ -11,12 +11,14 @@ import { submitLubricantRequest, type LubricantRequestItem } from '../services/a
 import { useInquiry } from '../context/InquiryContext';
 import './LubricantsQuoteModal.css';
 
-const PACKAGING_OPTIONS = [
-  '20 Litre Pail',
-  '209 Litre Drum',
-  '1,000 Litre IBC Tote',
-  'Multiple Drums / Full Pallet',
-  'Custom Bulk Volume',
+const PACKAGING_OPTIONS: { value: string; label: string }[] = [
+  { value: '20L', label: '20L (20 Litre Pail)' },
+  { value: '209L', label: '209L (209 Litre Drum)' },
+  { value: '1000L', label: '1000L (1,000 Litre IBC Tote)' },
+  { value: 'Cartons', label: 'Cartons' },
+  { value: 'Kits', label: 'Kits' },
+  { value: 'Pieces', label: 'Pieces' },
+  { value: 'Custom Bulk Volume', label: 'Custom Bulk Volume' },
 ];
 
 export type LubricantBrand = 'ATLAS COPCO' | 'SULLAIR' | 'INGERSOLL RAND' | 'DENAIR' | 'OTHERS';
@@ -297,11 +299,11 @@ export default function LubricantsQuoteModal({
   };
 
   const getFluidSpec = (fluid: string) =>
-    fluidSpecs[fluid] || { volume: '20 Litre Pail', quantity: 1 };
+    fluidSpecs[fluid] || { volume: '20L', quantity: 1 };
 
   const updateFluidSpec = (fluid: string, patch: Partial<{ volume: string; quantity: number }>) => {
     setFluidSpecs((prev) => {
-      const current = prev[fluid] || { volume: '20 Litre Pail', quantity: 1 };
+      const current = prev[fluid] || { volume: '20L', quantity: 1 };
       return {
         ...prev,
         [fluid]: {
@@ -326,7 +328,7 @@ export default function LubricantsQuoteModal({
           aria-label={`Packaging size for ${fluid}`}
         >
           {PACKAGING_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>{opt}</option>
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
         <div className="lub-qty-stepper">
