@@ -234,10 +234,18 @@ export async function submitLeasingRequest(payload: LeasingRequestPayload): Prom
   return res.json();
 }
 
+export interface LubricantRequestItem {
+  fluid_type: string;
+  volume: string;
+  quantity: number;
+}
+
 export interface LubricantRequestPayload {
   brand: string;
   fluid_type: string;
   volume: string;
+  quantity?: number;
+  items?: LubricantRequestItem[];
   hub: string;
   company_name: string;
   address?: string;
@@ -253,6 +261,8 @@ export interface LubricantRequestResponse {
     brand: string;
     fluid_type: string;
     volume: string;
+    quantity?: number;
+    items?: LubricantRequestItem[];
     hub: string;
     company_name: string;
     email: string;

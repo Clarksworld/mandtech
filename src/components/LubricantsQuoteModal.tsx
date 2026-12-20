@@ -7,9 +7,17 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { MandtechLogo } from './Logo';
-import { submitLubricantRequest } from '../services/api';
+import { submitLubricantRequest, type LubricantRequestItem } from '../services/api';
 import { useInquiry } from '../context/InquiryContext';
 import './LubricantsQuoteModal.css';
+
+const PACKAGING_OPTIONS = [
+  '20 Litre Pail',
+  '209 Litre Drum',
+  '1,000 Litre IBC Tote',
+  'Multiple Drums / Full Pallet',
+  'Custom Bulk Volume',
+];
 
 export type LubricantBrand = 'ATLAS COPCO' | 'SULLAIR' | 'INGERSOLL RAND' | 'DENAIR' | 'OTHERS';
 
@@ -189,8 +197,8 @@ export default function LubricantsQuoteModal({
   const [customBrand, setCustomBrand] = useState('');
   const [customFluid, setCustomFluid] = useState('');
 
-  // Form Fields
-  const [volume, setVolume] = useState('20 Litre Pail');
+  // Per-fluid Packaging & Quantity
+  const [fluidSpecs, setFluidSpecs] = useState<Record<string, { volume: string; quantity: number }>>({});
   const [companyName, setCompanyName] = useState('');
   const [address, setAddress] = useState('');
   const [contactName, setContactName] = useState('');
@@ -207,6 +215,8 @@ export default function LubricantsQuoteModal({
     brand: string;
     fluidType: string;
     volume: string;
+    totalQuantity: number;
+    items: LubricantRequestItem[];
     hub: string;
     companyName?: string;
     address?: string;
@@ -286,25 +296,95 @@ export default function LubricantsQuoteModal({
     }
   };
 
+  const getFluidSpec = (fluid: string) =>
+    fluidSpecs[fluid] || { volume: '20 Litre Pail', quantity: 1 };
+
+  const updateFluidSpec = (fluid: string, patch: Partial<{ volume: string; quantity: number }>) => {
+    setFluidSpecs((prev) => {
+      const current = prev[fluid] || { volume: '20 Litre Pail', quantity: 1 };
+      return {
+        ...prev,
+        [fluid]: {
+          volume: patch.volume ?? current.volume,
+          quantity: patch.quantity !== undefined ? Math.max(1, Math.floor(patch.quantity) || 1) : current.quantity,
+        },
+      };
+    });
+  };
+
+  const renderInlineQtyControls = (fluid: string) => {
+    const spec = getFluidSpec(fluid);
+    return (
+      <div
+        className="lub-inline-qty-bar"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <select
+          className="lub-inline-pack-select"
+          value={spec.volume}
+          onChange={(e) => updateFluidSpec(fluid, { volume: e.target.value })}
+          aria-label={`Packaging size for ${fluid}`}
+        >
+          {PACKAGING_OPTIONS.map((opt) => (
+            <option key={opt} value={opt}>{opt}</option>
+          ))}
+        </select>
+        <div className="lub-qty-stepper">
+          <button
+            type="button"
+            className="lub-qty-btn"
+            onClick={() => updateFluidSpec(fluid, { quantity: spec.quantity - 1 })}
+            aria-label="Decrease quantity"
+          >
+            −
+          </button>
+          <input
+            type="number"
+            min={1}
+            className="lub-qty-input"
+            value={spec.quantity}
+            onChange={(e) => updateFluidSpec(fluid, { quantity: Number(e.target.value) })}
+            aria-label={`Quantity for ${fluid}`}
+          />
+          <button
+            type="button"
+            className="lub-qty-btn"
+            onClick={() => updateFluidSpec(fluid, { quantity: spec.quantity + 1 })}
+            aria-label="Increase quantity"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const handleAddSelectedToCart = () => {
     if (!selectedBrand || selectedFluids.length === 0) return;
+    let totalUnits = 0;
     selectedFluids.forEach((fluid) => {
-      const itemId = `lub-${selectedBrand.toLowerCase().replace(/\s+/g, '-')}-${fluid.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      const spec = getFluidSpec(fluid);
+      totalUnits += spec.quantity;
+      const brandSlug = selectedBrand.toLowerCase().replace(/\s+/g, '-');
+      const fluidSlug = fluid.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const volSlug = spec.volume.toLowerCase().replace(/[^a-z0-9]+/g, '-');
       addToInquiry({
-        id: itemId,
-        title: `${selectedBrand === 'OTHERS' ? '' : selectedBrand + ' '}${fluid}`,
+        id: `lub-${brandSlug}-${fluidSlug}-${volSlug}`,
+        title: `${selectedBrand === 'OTHERS' ? '' : selectedBrand + ' '}${fluid} (${spec.volume})`,
         category: 'Lubricants',
         type: 'part',
         brand: selectedBrand,
-        specSummary: 'Packaging: 20L Pail / 209L Drum • Factory Certified Lubricant',
+        specSummary: `Packaging: ${spec.volume} • Factory Certified Lubricant`,
+        quantity: spec.quantity,
       });
     });
-    setCartFeedback(`Added ${selectedFluids.length} item(s) to Yard Cart!`);
+    setCartFeedback(`Added ${selectedFluids.length} formulation(s) (${totalUnits} total unit${totalUnits === 1 ? '' : 's'}) to Yard Cart!`);
     setTimeout(() => setCartFeedback(null), 3000);
   };
 
   const effectiveBrand = selectedBrand === 'OTHERS' ? customBrand.trim() : (selectedBrand ?? '');
   const effectiveFluidSummary = selectedFluids.join(', ') || 'Standard Synthetic Fluid';
+  const totalSelectedUnits = selectedFluids.reduce((sum, f) => sum + getFluidSpec(f).quantity, 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -339,6 +419,25 @@ export default function LubricantsQuoteModal({
       return;
     }
 
+    const structuredItems: LubricantRequestItem[] = selectedFluids.map((f) => {
+      const spec = getFluidSpec(f);
+      return {
+        fluid_type: f,
+        volume: spec.volume,
+        quantity: spec.quantity,
+      };
+    });
+    const totalQuantity = structuredItems.reduce((sum, it) => sum + it.quantity, 0);
+    const distinctVolumes = Array.from(new Set(structuredItems.map((it) => it.volume)));
+    const volumeSummary =
+      distinctVolumes.length === 1
+        ? `${distinctVolumes[0]} (Qty: ${totalQuantity})`
+        : `Mixed Packaging (${totalQuantity} units)`;
+
+    const itemsBreakdownText = structuredItems
+      .map((it) => `${it.quantity}x ${it.fluid_type} [${it.volume}]`)
+      .join('; ');
+
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -346,15 +445,17 @@ export default function LubricantsQuoteModal({
       const res = await submitLubricantRequest({
         brand: effectiveBrand || selectedBrand,
         fluid_type: effectiveFluidSummary,
-        volume,
+        volume: volumeSummary,
+        quantity: totalQuantity,
+        items: structuredItems,
         hub,
         company_name: companyName.trim(),
         address: address.trim(),
         email: email.trim(),
         phone: phone.trim(),
         notes: notes.trim()
-          ? `Items: [${effectiveFluidSummary}] | Contact: ${contactName.trim()} | Address: ${address.trim()} | ${notes.trim()}`
-          : `Items: [${effectiveFluidSummary}] | Contact: ${contactName.trim()} | Address: ${address.trim()}`,
+          ? `Items: [${itemsBreakdownText}] | Contact: ${contactName.trim()} | Address: ${address.trim()} | ${notes.trim()}`
+          : `Items: [${itemsBreakdownText}] | Contact: ${contactName.trim()} | Address: ${address.trim()}`,
       });
 
       const ticketRef = res.data?.id
@@ -365,7 +466,9 @@ export default function LubricantsQuoteModal({
         id: ticketRef,
         brand: effectiveBrand || selectedBrand,
         fluidType: effectiveFluidSummary,
-        volume,
+        volume: volumeSummary,
+        totalQuantity,
+        items: structuredItems,
         hub,
         companyName: companyName.trim(),
         address: address.trim(),
@@ -383,6 +486,7 @@ export default function LubricantsQuoteModal({
     setStep(1);
     setSelectedBrand(null);
     setSelectedFluids([]);
+    setFluidSpecs({});
     setCustomBrand('');
     setCustomFluid('');
     setCompanyName('');
@@ -674,8 +778,9 @@ export default function LubricantsQuoteModal({
                                                   <div className="lub-sub-card-info">
                                                     <span className="lub-sub-card-title">{displayName}</span>
                                                     <span className="lub-sub-card-desc">Food-grade synthetic compressor oil • NSF H1 Certified</span>
+                                                    {isSubSelected && renderInlineQtyControls(subItem)}
                                                   </div>
-                                                  <span className="lub-sub-card-tag">20L • 209L</span>
+                                                  {!isSubSelected && <span className="lub-sub-card-tag">20L • 209L</span>}
                                                 </div>
                                               );
                                             })}
@@ -704,6 +809,27 @@ export default function LubricantsQuoteModal({
                                         + Add to List
                                       </button>
                                     </div>
+                                    {selectedFluids.filter((f) => f.startsWith('Other: ')).map((customItem) => (
+                                      <div
+                                        key={customItem}
+                                        className="lub-fluid-list-row row-selected"
+                                        style={{ marginTop: '8px' }}
+                                        onClick={() => toggleFluid(customItem)}
+                                        role="button"
+                                        tabIndex={0}
+                                      >
+                                        <div className="lub-row-check-box">
+                                          <CheckSquare size={18} className="check-icon-active" />
+                                        </div>
+                                        <div className="lub-row-details">
+                                          <div className="lub-row-name-line">
+                                            <span className="lub-row-item-name">{customItem}</span>
+                                            <span className="lub-fcc-badge custom">Custom Grade</span>
+                                          </div>
+                                          {renderInlineQtyControls(customItem)}
+                                        </div>
+                                      </div>
+                                    ))}
                                   </div>
                                 </React.Fragment>
                               );
@@ -733,11 +859,14 @@ export default function LubricantsQuoteModal({
                                   <span className="lub-row-item-sub">
                                     Factory OEM formulated synthetic fluid. Extended thermal durability.
                                   </span>
+                                  {isSelected && renderInlineQtyControls(item)}
                                 </div>
 
-                                <div className="lub-row-specs-tag">
-                                  <span>20L • 209L</span>
-                                </div>
+                                {!isSelected && (
+                                  <div className="lub-row-specs-tag">
+                                    <span>20L • 209L</span>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -822,25 +951,27 @@ export default function LubricantsQuoteModal({
                 </div>
               )}
 
-              <div className="lub-form-grid">
-                {/* Packaging Volume */}
-                <div className="lub-field">
-                  <label className="lub-field-label">
-                    <Package size={14} /> Packaging Size / Volume <span className="req">*</span>
-                  </label>
-                  <select
-                    className="lub-select"
-                    value={volume}
-                    onChange={(e) => setVolume(e.target.value)}
-                  >
-                    <option value="20 Litre Pail">20 Litre Pail</option>
-                    <option value="209 Litre Drum">209 Litre Drum (Steel Barrel)</option>
-                    <option value="1,000 Litre IBC Tote">1,000 Litre IBC Intermediate Bulk Container</option>
-                    <option value="Multiple Drums / Full Pallet">Multiple Drums / Full Pallet (4x Drums)</option>
-                    <option value="Custom Bulk Volume">Custom Bulk Volume (Specify in Notes)</option>
-                  </select>
+              {/* Per-Fluid Packaging Size & Quantity Breakdown */}
+              <div className="lub-step3-items-card">
+                <div className="lub-step3-items-head">
+                  <span className="lub-field-label" style={{ margin: 0 }}>
+                    <Package size={14} /> Packaging Size &amp; Quantity per Fluid <span className="req">*</span>
+                  </span>
+                  <span className="lub-step3-total-badge">
+                    Total: {totalSelectedUnits} unit{totalSelectedUnits === 1 ? '' : 's'}
+                  </span>
                 </div>
+                <div className="lub-step3-items-list">
+                  {selectedFluids.map((fluid) => (
+                    <div key={fluid} className="lub-step3-item-row">
+                      <span className="lub-step3-item-name">{fluid}</span>
+                      {renderInlineQtyControls(fluid)}
+                    </div>
+                  ))}
+                </div>
+              </div>
 
+              <div className="lub-form-grid">
                 {/* Company Name */}
                 <div className="lub-field">
                   <label className="lub-field-label">
@@ -963,7 +1094,7 @@ export default function LubricantsQuoteModal({
                   className="lub-btn-submit"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Submitting...' : `Submit Quotation Request (${selectedFluids.length} item${selectedFluids.length === 1 ? '' : 's'})`}
+                  {isSubmitting ? 'Submitting...' : `Submit Quotation Request (${totalSelectedUnits} unit${totalSelectedUnits === 1 ? '' : 's'})`}
                   {!isSubmitting && <ArrowRight size={16} />}
                 </button>
               </div>
@@ -995,11 +1126,15 @@ export default function LubricantsQuoteModal({
                 </div>
                 <div className="lub-ticket-row">
                   <span>Formulation(s):</span>
-                  <strong>{successTicket.fluidType}</strong>
+                  <strong>
+                    {successTicket.items && successTicket.items.length > 0
+                      ? successTicket.items.map((it) => `${it.quantity}× ${it.fluid_type} (${it.volume})`).join(', ')
+                      : successTicket.fluidType}
+                  </strong>
                 </div>
                 <div className="lub-ticket-row">
-                  <span>Packaging:</span>
-                  <strong>{successTicket.volume}</strong>
+                  <span>Total Quantity:</span>
+                  <strong>{successTicket.totalQuantity} unit(s) — {successTicket.volume}</strong>
                 </div>
                 {successTicket.companyName && (
                   <div className="lub-ticket-row">
