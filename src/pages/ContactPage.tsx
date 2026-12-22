@@ -14,7 +14,7 @@ const BRANCHES = [
     isHq: true,
     company: 'Mandtech Services Limited',
     addr: '42 Old Refinery Road, Elelenwo, Port-Harcourt, Rivers',
-    phone: '08064204187',
+    phones: ['08186538644', '08064204187'],
     email: 'info@mandtech.com.ng',
     gps: '4.8324° N, 7.0712° E',
   },
@@ -23,7 +23,7 @@ const BRANCHES = [
     isHq: false,
     company: 'Mandtech Services Limited',
     addr: '16 Oshuketan Street, Return, Lagos',
-    phone: '08027779298',
+    phones: ['08027779298'],
     email: 'info@mandtech.com.ng',
     gps: '6.5956° N, 3.3854° E',
   },
@@ -32,7 +32,7 @@ const BRANCHES = [
     isHq: false,
     company: 'Mandtech Services Limited',
     addr: 'Camp David Garden Estate, Karsana District, Abuja',
-    phone: '08067980479',
+    phones: ['08067980479'],
     email: 'sales@mandtech.com.ng',
     gps: '9.1352° N, 7.3218° E',
   },
@@ -244,9 +244,13 @@ export const ContactPage: React.FC = () => {
                   <span className="branch-gps-coord">GPS: {b.gps}</span>
 
                   <div className="branch-card-footer">
-                    <a href={`tel:${b.phone}`} className="branch-footer-link">
-                      <Phone size={14} /> {b.phone}
-                    </a>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px' }}>
+                      {b.phones.map((num, idx) => (
+                        <a key={idx} href={`tel:${num}`} className="branch-footer-link">
+                          <Phone size={14} /> {num}
+                        </a>
+                      ))}
+                    </div>
                     <a href={`mailto:${b.email}`} className="branch-footer-link">
                       <Mail size={14} /> {b.email}
                     </a>
@@ -257,10 +261,10 @@ export const ContactPage: React.FC = () => {
 
             {/* Quick Contact triggers */}
             <div className="quick-tiles-grid">
-              <a href="tel:08064204187" className="quick-contact-tile">
+              <a href="tel:08186538644" className="quick-contact-tile">
                 <span className="tile-icon-wrapper">📞</span>
                 <span className="tile-title">PHC HQ Hotline</span>
-                <span className="tile-desc">08064204187 — Direct corporate line.</span>
+                <span className="tile-desc">08186538644 / 08064204187 — Direct corporate lines.</span>
               </a>
               <a href="mailto:info@mandtech.com.ng" className="quick-contact-tile">
                 <span className="tile-icon-wrapper">✉️</span>

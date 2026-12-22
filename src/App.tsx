@@ -233,7 +233,7 @@ export default function App() {
                 <li>🟢 Port-Harcourt (Headquarters): <strong>ONLINE</strong> (Elelenwo Ops Yard)</li>
                 <li>🟢 Lagos Hub: <strong>ONLINE</strong> (16 Oshuketan Street, Return)</li>
                 <li>🟢 Abuja Hub: <strong>ONLINE</strong> (Camp David Garden Estate, Karsana)</li>
-                <li>🟢 24/7 Technical Hotline: <strong>OPERATIONAL</strong> (08064204187 / 08027779298)</li>
+                <li>🟢 24/7 Technical Hotline: <strong>OPERATIONAL</strong> (08186538644 / 08064204187 / 08027779298)</li>
               </ul>
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
                 <button
@@ -826,7 +826,7 @@ export default function App() {
                   Port-Harcourt <span style={{ fontSize: '9px', background: 'var(--primary-container)', color: '#fff', padding: '1px 5px', borderRadius: '3px' }}>HQ</span>
                 </strong>
                 <div>42 Old Refinery Road, Elelenwo, Port-Harcourt, Rivers</div>
-                <div><a href="tel:08064204187" style={{ color: 'var(--primary-container)' }}>08064204187</a> • <a href="mailto:info@mandtech.com.ng" style={{ color: 'rgba(255,255,255,0.7)' }}>info@mandtech.com.ng</a></div>
+                <div><a href="tel:08186538644" style={{ color: 'var(--primary-container)' }}>08186538644</a> / <a href="tel:08064204187" style={{ color: 'var(--primary-container)' }}>08064204187</a> • <a href="mailto:info@mandtech.com.ng" style={{ color: 'rgba(255,255,255,0.7)' }}>info@mandtech.com.ng</a></div>
               </div>
               <div>
                 <strong style={{ color: '#fff' }}>Lagos Branch</strong>
